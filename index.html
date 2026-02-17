@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Clash of Cats ⚔️🐱</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+body {
+  background: #1a1a2e; font-family: 'Segoe UI', system-ui, sans-serif;
+  color: #fff; overflow: hidden; height: 100vh;
+  display: flex; flex-direction: column; touch-action: manipulation;
+}
+
+/* Top bar */
+#top-bar {
+  background: linear-gradient(90deg, #2a1a4e, #1a2a4e);
+  padding: 6px 12px; display: flex; justify-content: space-between; align-items: center;
+  border-bottom: 2px solid rgba(255,215,0,0.3);
+}
+#top-bar h1 { font-size: 16px; }
+#top-bar h1 span { color: #FFD700; }
+.res-bar { display: flex; gap: 12px; font-size: 13px; }
+.res-bar .r { background: rgba(0,0,0,0.3); padding: 2px 8px; border-radius: 10px; }
+.res-val { font-weight: bold; color: #FFD700; }
+
+/* Tabs */
+#tabs {
+  display: flex; background: rgba(0,0,0,0.3);
+  border-bottom: 1px solid rgba(255,255,255,0.1);
+}
+.tab {
+  flex: 1; padding: 8px; text-align: center; font-size: 13px;
+  cursor: pointer; transition: all 0.15s; border-bottom: 2px solid transparent;
+}
+.tab:hover { background: rgba(255,255,255,0.05); }
+.tab.active { border-bottom-color: #FFD700; color: #FFD700; }
+
+/* Screens */
+.screen { flex: 1; display: none; overflow: hidden; }
+.screen.active { display: flex; }
+
+/* === BASE SCREEN === */
+#base-screen { flex-direction: column; }
+#base-grid-wrap {
+  flex: 1; display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(180deg, #1a2a1a, #0a1a0a);
+  position: relative; overflow: hidden;
+}
+#base-grid {
+  display: grid; grid-template-columns: repeat(8, 52px); grid-template-rows: repeat(8, 52px);
+  gap: 1px; background: rgba(0,0,0,0.2); border-radius: 8px; padding: 2px;
+}
+.cell {
+  width: 52px; height: 52px; background: rgba(34,80,34,0.4);
+  border: 1px solid rgba(50,100,50,0.3); border-radius: 4px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  cursor: pointer; transition: all 0.15s; position: relative; font-size: 24px;
+}
+.cell:hover { background: rgba(50,100,50,0.5); }
+.cell .bld-lvl {
+  font-size: 8px; color: #FFD700; position: absolute; bottom: 1px; right: 3px;
+  text-shadow: 0 0 3px #000;
+}
+.cell .hp-bar {
+  position: absolute; top: 1px; left: 3px; right: 3px; height: 3px;
+  background: rgba(0,0,0,0.5); border-radius: 2px;
+}
+.cell .hp-fill { height: 100%; background: #4c4; border-radius: 2px; }
+
+#build-panel {
+  background: rgba(0,0,0,0.5); padding: 6px; display: flex; gap: 4px;
+  overflow-x: auto; border-top: 1px solid rgba(255,255,255,0.1);
+}
+.build-btn {
+  min-width: 70px; padding: 6px 8px; background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.15); border-radius: 8px;
+  text-align: center; cursor: pointer; font-size: 11px; flex-shrink: 0;
+  transition: all 0.15s;
+}
+.build-btn:hover { background: rgba(255,255,255,0.1); border-color: #FFD700; }
+.build-btn .b-icon { font-size: 22px; }
+.build-btn .b-cost { color: #FFD700; font-size: 10px; }
+
+/* === ARMY SCREEN === */
+#army-screen { flex-direction: column; padding: 10px; gap: 8px; overflow-y: auto; }
+.troop-card {
+  background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 10px; padding: 10px 12px; display: flex; align-items: center; gap: 12px;
+  cursor: pointer; transition: all 0.15s;
+}
+.troop-card:hover { background: rgba(255,255,255,0.08); }
+.troop-card .t-icon { font-size: 36px; }
+.troop-card .t-info { flex: 1; }
+.troop-card .t-name { font-weight: bold; font-size: 14px; }
+.troop-card .t-stats { font-size: 11px; color: #aaa; margin-top: 2px; }
+.troop-card .t-actions { display: flex; gap: 6px; align-items: center; }
+.train-btn {
+  padding: 4px 10px; background: rgba(100,200,100,0.2); border: 1px solid #4a7;
+  border-radius: 6px; color: #7c4; font-size: 12px; cursor: pointer;
+}
+.train-btn:hover { background: rgba(100,200,100,0.3); }
+.train-btn.disabled { opacity: 0.4; cursor: default; }
+.t-count { font-weight: bold; font-size: 16px; color: #FFD700; min-width: 24px; text-align: center; }
+
+#army-summary {
+  background: rgba(0,0,0,0.3); border-radius: 8px; padding: 8px 12px;
+  font-size: 13px; text-align: center;
+}
+
+/* === BATTLE SCREEN === */
+#battle-screen { flex-direction: column; }
+#battlefield {
+  flex: 1; position: relative; overflow: hidden;
+  background: linear-gradient(180deg, #2a1a1a, #1a0a0a);
+}
+.battle-entity {
+  position: absolute; font-size: 24px; transition: left 0.3s, top 0.3s;
+  filter: drop-shadow(0 0 4px rgba(255,100,50,0.5));
+}
+.battle-entity.enemy { filter: drop-shadow(0 0 6px rgba(255,0,0,0.6)); }
+.battle-entity .ent-hp {
+  position: absolute; top: -6px; left: 50%; transform: translateX(-50%);
+  width: 24px; height: 3px; background: rgba(0,0,0,0.5); border-radius: 2px;
+}
+.battle-entity .ent-hp-fill { height: 100%; border-radius: 2px; }
+.battle-entity.ally .ent-hp-fill { background: #4c4; }
+.battle-entity.enemy .ent-hp-fill { background: #c44; }
+
+.dmg-num {
+  position: absolute; pointer-events: none; font-weight: bold; font-size: 14px;
+  color: #ff4444; text-shadow: 0 0 4px rgba(255,0,0,0.5);
+  animation: dmgFloat 0.8s ease-out forwards;
+}
+@keyframes dmgFloat { 0%{opacity:1;transform:translateY(0)} 100%{opacity:0;transform:translateY(-30px)} }
+
+#deploy-bar {
+  background: rgba(0,0,0,0.5); padding: 8px; display: flex; gap: 6px;
+  border-top: 1px solid rgba(255,255,255,0.1); align-items: center;
+  overflow-x: auto;
+}
+.deploy-btn {
+  min-width: 60px; padding: 6px; background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.15); border-radius: 8px;
+  text-align: center; cursor: pointer; font-size: 11px; flex-shrink: 0;
+}
+.deploy-btn:hover { background: rgba(255,255,255,0.1); }
+.deploy-btn .d-icon { font-size: 20px; }
+.deploy-btn .d-count { color: #FFD700; font-size: 10px; }
+
+#battle-info {
+  position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+  background: rgba(0,0,0,0.6); padding: 4px 14px; border-radius: 12px;
+  font-size: 13px; z-index: 5;
+}
+#battle-start-btn {
+  padding: 8px 20px; background: linear-gradient(135deg, #c44, #a22);
+  border: 2px solid #f66; border-radius: 8px; color: #fff;
+  font-size: 14px; font-weight: bold; cursor: pointer; margin-left: auto;
+}
+#battle-start-btn:hover { background: linear-gradient(135deg, #d55, #b33); }
+
+/* Result overlay */
+#battle-result {
+  position: absolute; inset: 0; background: rgba(0,0,0,0.8);
+  display: none; align-items: center; justify-content: center;
+  flex-direction: column; z-index: 20;
+}
+#battle-result.show { display: flex; }
+#battle-result .br-icon { font-size: 60px; }
+#battle-result .br-title { font-size: 24px; color: #FFD700; margin: 8px 0; }
+#battle-result .br-loot { font-size: 16px; color: #ccc; }
+#battle-result .br-btn {
+  margin-top: 16px; padding: 8px 24px; background: rgba(255,215,0,0.2);
+  border: 1px solid #FFD700; border-radius: 8px; color: #FFD700;
+  font-size: 14px; cursor: pointer;
+}
+
+/* Toast */
+#toast {
+  position: fixed; top: 50px; left: 50%; transform: translateX(-50%);
+  background: rgba(0,0,0,0.8); border: 1px solid rgba(255,215,0,0.3);
+  border-radius: 8px; padding: 6px 14px; font-size: 12px; color: #FFD700;
+  opacity: 0; transition: opacity 0.3s; z-index: 50; pointer-events: none;
+}
+#toast.show { opacity: 1; }
+
+@media (max-width: 500px) {
+  #base-grid { grid-template-columns: repeat(8, 42px); grid-template-rows: repeat(8, 42px); }
+  .cell { width: 42px; height: 42px; font-size: 20px; }
+}
+</style>
+</head>
+<body>
+
+<div id="top-bar">
+  <h1>⚔️ <span>Clash of Cats</span> 🐱</h1>
+  <div class="res-bar">
+    <div class="r">💰 <span class="res-val" id="gold">500</span></div>
+    <div class="r">💎 <span class="res-val" id="gems">50</span></div>
+    <div class="r">⭐ <span class="res-val" id="trophies">0</span></div>
+  </div>
+</div>
+
+<div id="tabs">
+  <div class="tab active" data-tab="base">🏰 Base</div>
+  <div class="tab" data-tab="army">⚔️ Army</div>
+  <div class="tab" data-tab="battle">💥 Battle</div>
+</div>
+
+<div id="base-screen" class="screen active">
+  <div id="base-grid-wrap">
+    <div id="base-grid"></div>
+  </div>
+  <div id="build-panel"></div>
+</div>
+
+<div id="army-screen" class="screen">
+  <div id="army-summary"></div>
+  <div id="troop-list"></div>
+</div>
+
+<div id="battle-screen" class="screen">
+  <div id="battlefield">
+    <div id="battle-info">Wave <span id="wave-num">1</span> — Enemy Base</div>
+    <div id="battle-result">
+      <div class="br-icon"></div>
+      <div class="br-title"></div>
+      <div class="br-loot"></div>
+      <div class="br-btn" id="br-collect">Collect</div>
+    </div>
+  </div>
+  <div id="deploy-bar">
+    <div id="deploy-troops"></div>
+    <button id="battle-start-btn">⚔️ Attack!</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// === GAME STATE ===
+let gold = 500, gems = 50, trophies = 0;
+
+const BUILDINGS = [
+  { id: 'castle',  icon: '🏰', name: 'Cat Castle',    cost: 0,    hp: 500,  desc: 'Your HQ', maxPer: 1, income: 0 },
+  { id: 'cannon',  icon: '💣', name: 'Star Cannon',    cost: 100,  hp: 200,  desc: 'Attacks enemies', maxPer: 4, dmg: 15, range: 120, atkSpeed: 1000 },
+  { id: 'archer',  icon: '🏹', name: 'Archer Tower',   cost: 150,  hp: 150,  desc: 'Long range', maxPer: 3, dmg: 10, range: 160, atkSpeed: 800 },
+  { id: 'wall',    icon: '🧱', name: 'Wall',           cost: 30,   hp: 300,  desc: 'Blocks enemies', maxPer: 20 },
+  { id: 'mine',    icon: '⛏️', name: 'Gold Mine',      cost: 80,   hp: 100,  desc: '+5 gold/sec', maxPer: 4, income: 5 },
+  { id: 'camp',    icon: '⛺', name: 'Army Camp',       cost: 120,  hp: 120,  desc: '+5 troop capacity', maxPer: 3, capacity: 5 },
+  { id: 'tower',   icon: '🗼', name: 'Moon Tower',     cost: 250,  hp: 180,  desc: 'Splash damage!', maxPer: 2, dmg: 25, range: 100, atkSpeed: 1500, splash: true },
+];
+
+const TROOPS = [
+  { id: 'kitten',  icon: '🐱', name: 'Kitten Scout',   cost: 20,  hp: 60,  dmg: 8,   speed: 2.5, atkSpeed: 800,  space: 1, desc: 'Fast & cheap' },
+  { id: 'knight',  icon: '⚔️', name: 'Star Knight',    cost: 50,  hp: 150, dmg: 18,  speed: 1.5, atkSpeed: 1000, space: 2, desc: 'Tanky warrior' },
+  { id: 'mage',    icon: '🔮', name: 'Galaxy Mage',    cost: 80,  hp: 80,  dmg: 30,  speed: 1.2, atkSpeed: 1200, space: 3, desc: 'High damage, squishy' },
+  { id: 'tiger',   icon: '🐯', name: 'Tiger Chief',    cost: 120, hp: 250, dmg: 35,  speed: 1.0, atkSpeed: 1400, space: 4, desc: 'Fearsome tank' },
+  { id: 'dragon',  icon: '🐉', name: 'Star Dragon',    cost: 200, hp: 180, dmg: 50,  speed: 2.0, atkSpeed: 1000, space: 5, desc: 'Flying beast' },
+];
+
+// Base grid 8x8
+let baseGrid = Array(64).fill(null);
+// Place castle at center
+baseGrid[27] = { bId: 'castle', level: 1 };
+
+// Army
+let army = {}; // { kitten: 3, knight: 1, ... }
+let armyCap = 5; // base capacity
+
+function getArmyCount() { return Object.values(army).reduce((a,b) => a+b, 0); }
+function getArmySpace() {
+  let s = 0;
+  for (const [id, count] of Object.entries(army)) {
+    const t = TROOPS.find(t => t.id === id);
+    s += t.space * count;
+  }
+  return s;
+}
+function getMaxCapacity() {
+  let cap = 5;
+  baseGrid.forEach(cell => { if (cell?.bId === 'camp') cap += 5 * (cell.level || 1); });
+  return cap;
+}
+
+function getBuildingCount(bId) { return baseGrid.filter(c => c?.bId === bId).length; }
+
+// === UI ===
+function formatNum(n) {
+  if (n < 1000) return Math.floor(n).toString();
+  if (n < 1e6) return (n/1e3).toFixed(1) + 'K';
+  return (n/1e6).toFixed(1) + 'M';
+}
+
+function updateRes() {
+  document.getElementById('gold').textContent = formatNum(gold);
+  document.getElementById('gems').textContent = formatNum(gems);
+  document.getElementById('trophies').textContent = trophies;
+}
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+// Tabs
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById(tab.dataset.tab + '-screen').classList.add('active');
+    if (tab.dataset.tab === 'army') renderArmy();
+    if (tab.dataset.tab === 'battle') renderBattle();
+  });
+});
+
+// === BASE ===
+let selectedBuilding = null;
+
+function renderBase() {
+  const grid = document.getElementById('base-grid');
+  grid.innerHTML = '';
+  for (let i = 0; i < 64; i++) {
+    const div = document.createElement('div');
+    div.className = 'cell';
+    const b = baseGrid[i];
+    if (b) {
+      const def = BUILDINGS.find(x => x.id === b.bId);
+      div.textContent = def.icon;
+      const lvl = document.createElement('div');
+      lvl.className = 'bld-lvl';
+      lvl.textContent = 'Lv' + (b.level || 1);
+      div.appendChild(lvl);
+    }
+    div.addEventListener('click', () => onCellClick(i));
+    grid.appendChild(div);
+  }
+}
+
+function renderBuildPanel() {
+  const panel = document.getElementById('build-panel');
+  panel.innerHTML = '';
+  BUILDINGS.forEach(b => {
+    if (b.id === 'castle') return;
+    const count = getBuildingCount(b.id);
+    const div = document.createElement('div');
+    div.className = 'build-btn';
+    div.innerHTML = `<div class="b-icon">${b.icon}</div><div>${b.name}</div><div class="b-cost">${b.cost} 💰</div><div style="font-size:9px;color:#888">${count}/${b.maxPer}</div>`;
+    div.addEventListener('click', () => {
+      if (count >= b.maxPer) return toast('Max ' + b.name + ' reached!');
+      selectedBuilding = b.id;
+      toast('Tap an empty cell to place ' + b.icon + ' ' + b.name);
+    });
+    panel.appendChild(div);
+  });
+}
+
+function onCellClick(idx) {
+  if (selectedBuilding) {
+    if (baseGrid[idx]) { toast('Cell occupied!'); return; }
+    const def = BUILDINGS.find(b => b.id === selectedBuilding);
+    if (gold < def.cost) { toast('Need ' + def.cost + ' gold!'); return; }
+    if (getBuildingCount(def.id) >= def.maxPer) { toast('Max reached!'); return; }
+    gold -= def.cost;
+    baseGrid[idx] = { bId: selectedBuilding, level: 1 };
+    selectedBuilding = null;
+    armyCap = getMaxCapacity();
+    updateRes(); renderBase(); renderBuildPanel();
+    save();
+  } else if (baseGrid[idx]) {
+    // Upgrade
+    const b = baseGrid[idx];
+    const def = BUILDINGS.find(x => x.id === b.bId);
+    const upgCost = Math.floor(def.cost * 1.5 * (b.level || 1));
+    if (b.level >= 5) return toast(def.name + ' is max level!');
+    if (gold < upgCost) return toast('Upgrade costs ' + upgCost + ' gold');
+    if (confirm(`Upgrade ${def.icon} ${def.name} to Lv${b.level+1}?\nCost: ${upgCost} 💰`)) {
+      gold -= upgCost;
+      b.level++;
+      armyCap = getMaxCapacity();
+      updateRes(); renderBase();
+      save();
+    }
+  }
+}
+
+// === ARMY ===
+function renderArmy() {
+  armyCap = getMaxCapacity();
+  const used = getArmySpace();
+  document.getElementById('army-summary').innerHTML = `Army: <b>${used}</b> / <b>${armyCap}</b> capacity`;
+  const list = document.getElementById('troop-list');
+  list.innerHTML = '';
+  TROOPS.forEach(t => {
+    const count = army[t.id] || 0;
+    const canTrain = gold >= t.cost && (used + t.space) <= armyCap;
+    const div = document.createElement('div');
+    div.className = 'troop-card';
+    div.innerHTML = `
+      <div class="t-icon">${t.icon}</div>
+      <div class="t-info">
+        <div class="t-name">${t.name}</div>
+        <div class="t-stats">❤️${t.hp} ⚔️${t.dmg} 🏃${t.speed} | Space: ${t.space} | ${t.cost} 💰</div>
+        <div class="t-stats">${t.desc}</div>
+      </div>
+      <div class="t-actions">
+        <span class="t-count">${count}</span>
+        <div class="train-btn ${canTrain ? '' : 'disabled'}">Train</div>
+      </div>
+    `;
+    const btn = div.querySelector('.train-btn');
+    if (canTrain) {
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        gold -= t.cost;
+        army[t.id] = (army[t.id] || 0) + 1;
+        updateRes(); renderArmy(); save();
+      });
+    }
+    list.appendChild(div);
+  });
+}
+
+// === BATTLE ===
+let battleActive = false;
+let battleEntities = [];
+let battleInterval = null;
+let enemyBuildings = [];
+let wave = 1;
+let deployQueue = {};
+let loot = 0;
+
+function renderBattle() {
+  const bar = document.getElementById('deploy-troops');
+  bar.innerHTML = '';
+  TROOPS.forEach(t => {
+    const count = army[t.id] || 0;
+    if (count === 0) return;
+    const div = document.createElement('div');
+    div.className = 'deploy-btn';
+    div.innerHTML = `<div class="d-icon">${t.icon}</div><div class="d-count">x${deployQueue[t.id] !== undefined ? (count - (deployQueue[t.id]||0)) : count}</div>`;
+    div.addEventListener('click', () => {
+      if (!battleActive) return toast('Start the attack first!');
+      const remaining = (army[t.id] || 0) - (deployQueue[t.id] || 0);
+      if (remaining <= 0) return toast('No more ' + t.name + '!');
+      deployQueue[t.id] = (deployQueue[t.id] || 0) + 1;
+      spawnTroop(t);
+      renderBattle();
+    });
+    bar.appendChild(div);
+  });
+  document.getElementById('wave-num').textContent = wave;
+}
+
+function generateEnemyBase() {
+  enemyBuildings = [];
+  const bf = document.getElementById('battlefield');
+  const w = bf.clientWidth, h = bf.clientHeight;
+  
+  // Enemy buildings placed in upper half
+  const numBuildings = 3 + wave;
+  const types = ['cannon', 'archer', 'wall', 'tower'];
+  
+  // Always have a castle
+  enemyBuildings.push({
+    bId: 'castle', icon: '🏰', x: w/2 - 15, y: 60,
+    hp: 300 + wave * 100, maxHp: 300 + wave * 100,
+    dmg: 0, range: 0, atkSpeed: 0, lastAtk: 0, alive: true
+  });
+  
+  for (let i = 0; i < Math.min(numBuildings, 8); i++) {
+    const type = types[Math.floor(Math.random() * types.length)];
+    const def = BUILDINGS.find(b => b.id === type);
+    const bx = 40 + Math.random() * (w - 100);
+    const by = 30 + Math.random() * (h * 0.45);
+    enemyBuildings.push({
+      bId: type, icon: def.icon,
+      x: bx, y: by,
+      hp: def.hp * (1 + wave * 0.3), maxHp: def.hp * (1 + wave * 0.3),
+      dmg: (def.dmg || 0) * (1 + wave * 0.2),
+      range: def.range || 0,
+      atkSpeed: def.atkSpeed || 0,
+      lastAtk: 0, alive: true, splash: def.splash || false
+    });
+  }
+}
+
+function spawnTroop(troopDef) {
+  const bf = document.getElementById('battlefield');
+  const w = bf.clientWidth, h = bf.clientHeight;
+  const x = 30 + Math.random() * (w - 80);
+  const y = h - 50;
+  
+  battleEntities.push({
+    type: 'ally', troop: troopDef,
+    x, y, hp: troopDef.hp, maxHp: troopDef.hp,
+    dmg: troopDef.dmg, speed: troopDef.speed,
+    atkSpeed: troopDef.atkSpeed, lastAtk: 0,
+    target: null, alive: true
+  });
+}
+
+function startBattle() {
+  if (getArmyCount() === 0) return toast('Train troops first!');
+  battleActive = true;
+  deployQueue = {};
+  battleEntities = [];
+  loot = 0;
+  generateEnemyBase();
+  document.getElementById('battle-result').classList.remove('show');
+  
+  if (battleInterval) clearInterval(battleInterval);
+  battleInterval = setInterval(battleTick, 50);
+  renderBattle();
+  toast('⚔️ Deploy your troops!');
+}
+
+function battleTick() {
+  const bf = document.getElementById('battlefield');
+  const now = Date.now();
+  
+  // Move allies toward nearest enemy building
+  battleEntities.forEach(ent => {
+    if (!ent.alive) return;
+    
+    // Find target
+    let nearest = null, nearDist = Infinity;
+    enemyBuildings.forEach(eb => {
+      if (!eb.alive) return;
+      const d = Math.hypot(ent.x - eb.x, ent.y - eb.y);
+      if (d < nearDist) { nearDist = d; nearest = eb; }
+    });
+    
+    if (!nearest) return;
+    ent.target = nearest;
+    
+    if (nearDist > 30) {
+      // Move toward target
+      const dx = nearest.x - ent.x, dy = nearest.y - ent.y;
+      const len = Math.hypot(dx, dy);
+      ent.x += (dx/len) * ent.speed;
+      ent.y += (dy/len) * ent.speed;
+    } else {
+      // Attack
+      if (now - ent.lastAtk > ent.atkSpeed) {
+        ent.lastAtk = now;
+        nearest.hp -= ent.dmg;
+        showDmg(nearest.x, nearest.y, ent.dmg);
+        if (nearest.hp <= 0) {
+          nearest.alive = false;
+          loot += 30 + wave * 10;
+        }
+      }
+    }
+  });
+  
+  // Enemy buildings attack
+  enemyBuildings.forEach(eb => {
+    if (!eb.alive || !eb.dmg) return;
+    if (now - eb.lastAtk < eb.atkSpeed) return;
+    
+    let target = null, tDist = Infinity;
+    battleEntities.forEach(ent => {
+      if (!ent.alive) return;
+      const d = Math.hypot(ent.x - eb.x, ent.y - eb.y);
+      if (d < eb.range && d < tDist) { tDist = d; target = ent; }
+    });
+    
+    if (target) {
+      eb.lastAtk = now;
+      target.hp -= eb.dmg;
+      showDmg(target.x, target.y, eb.dmg);
+      
+      if (eb.splash) {
+        battleEntities.forEach(ent => {
+          if (!ent.alive || ent === target) return;
+          if (Math.hypot(ent.x - target.x, ent.y - target.y) < 40) {
+            ent.hp -= eb.dmg * 0.5;
+          }
+        });
+      }
+      
+      if (target.hp <= 0) target.alive = false;
+    }
+  });
+  
+  // Clean dead
+  battleEntities = battleEntities.filter(e => e.alive);
+  
+  // Check win/lose
+  const enemyAlive = enemyBuildings.some(e => e.alive);
+  const allDeployed = TROOPS.every(t => (deployQueue[t.id] || 0) >= (army[t.id] || 0));
+  const allyAlive = battleEntities.some(e => e.type === 'ally');
+  
+  if (!enemyAlive) {
+    endBattle(true);
+  } else if (allDeployed && !allyAlive) {
+    endBattle(false);
+  }
+  
+  renderBattlefield();
+}
+
+function showDmg(x, y, dmg) {
+  const bf = document.getElementById('battlefield');
+  const d = document.createElement('div');
+  d.className = 'dmg-num';
+  d.textContent = '-' + Math.floor(dmg);
+  d.style.left = (x + (Math.random()-0.5)*20) + 'px';
+  d.style.top = (y - 10) + 'px';
+  bf.appendChild(d);
+  setTimeout(() => d.remove(), 800);
+}
+
+function endBattle(won) {
+  clearInterval(battleInterval);
+  battleActive = false;
+  
+  const result = document.getElementById('battle-result');
+  if (won) {
+    loot += 50 * wave;
+    result.querySelector('.br-icon').textContent = '🏆';
+    result.querySelector('.br-title').textContent = 'Victory!';
+    result.querySelector('.br-loot').textContent = '+' + loot + ' 💰 | +' + (10 + wave * 5) + ' ⭐';
+    gold += loot;
+    trophies += 10 + wave * 5;
+    wave++;
+  } else {
+    result.querySelector('.br-icon').textContent = '💀';
+    result.querySelector('.br-title').textContent = 'Defeated!';
+    result.querySelector('.br-loot').textContent = 'Salvaged: +' + Math.floor(loot * 0.3) + ' 💰';
+    gold += Math.floor(loot * 0.3);
+  }
+  
+  // Clear army (troops used up)
+  army = {};
+  updateRes();
+  result.classList.add('show');
+  save();
+}
+
+function renderBattlefield() {
+  const bf = document.getElementById('battlefield');
+  // Remove old entities
+  bf.querySelectorAll('.battle-entity').forEach(e => e.remove());
+  
+  // Draw enemy buildings
+  enemyBuildings.forEach(eb => {
+    if (!eb.alive) return;
+    const div = document.createElement('div');
+    div.className = 'battle-entity enemy';
+    div.style.left = eb.x + 'px';
+    div.style.top = eb.y + 'px';
+    div.textContent = eb.icon;
+    const hpBar = document.createElement('div');
+    hpBar.className = 'ent-hp';
+    const hpFill = document.createElement('div');
+    hpFill.className = 'ent-hp-fill';
+    hpFill.style.width = Math.max(0, eb.hp / eb.maxHp * 100) + '%';
+    hpBar.appendChild(hpFill);
+    div.appendChild(hpBar);
+    bf.appendChild(div);
+  });
+  
+  // Draw allies
+  battleEntities.forEach(ent => {
+    if (!ent.alive) return;
+    const div = document.createElement('div');
+    div.className = 'battle-entity ally';
+    div.style.left = ent.x + 'px';
+    div.style.top = ent.y + 'px';
+    div.textContent = ent.troop.icon;
+    const hpBar = document.createElement('div');
+    hpBar.className = 'ent-hp';
+    const hpFill = document.createElement('div');
+    hpFill.className = 'ent-hp-fill';
+    hpFill.style.width = Math.max(0, ent.hp / ent.maxHp * 100) + '%';
+    hpBar.appendChild(hpFill);
+    div.appendChild(hpBar);
+    bf.appendChild(div);
+  });
+}
+
+document.getElementById('battle-start-btn').addEventListener('click', startBattle);
+document.getElementById('br-collect').addEventListener('click', () => {
+  document.getElementById('battle-result').classList.remove('show');
+  renderBattle();
+});
+
+// Gold income
+setInterval(() => {
+  let income = 0;
+  baseGrid.forEach(cell => {
+    if (cell?.bId === 'mine') income += 5 * (cell.level || 1);
+  });
+  if (income > 0) {
+    gold += income / 10; // per 100ms tick = per sec
+    updateRes();
+  }
+}, 100);
+
+// Save/Load
+function save() {
+  localStorage.setItem('clash-of-cats', JSON.stringify({ gold, gems, trophies, wave, baseGrid, army }));
+}
+function load() {
+  try {
+    const d = JSON.parse(localStorage.getItem('clash-of-cats'));
+    if (!d) return;
+    gold = d.gold ?? 500; gems = d.gems ?? 50; trophies = d.trophies ?? 0;
+    wave = d.wave ?? 1;
+    if (d.baseGrid) baseGrid = d.baseGrid;
+    if (d.army) army = d.army;
+  } catch(e) {}
+}
+setInterval(save, 5000);
+
+// Init
+load();
+armyCap = getMaxCapacity();
+updateRes();
+renderBase();
+renderBuildPanel();
+</script>
+</body>
+</html>
